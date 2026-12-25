@@ -1,0 +1,1 @@
+muse-telegram-bridge-mitnc: agent-first 2-way Telegram. Read AGENTS.md, pick Mode A/B/C, secure secrets, prove message_id.
