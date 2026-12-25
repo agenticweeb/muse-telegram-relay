@@ -33,24 +33,31 @@ class H(BaseHTTPRequestHandler):
         slug=os.environ.get("PING_SLUG","")
         if self.path.startswith("/ping/"):
             if not slug or self.path!="/ping/"+slug: return self.send_json(404,{"error":"not found"})
-            return self.send_json(200,{"pending":bool(updates(False))})
+            try: return self.send_json(200,{"pending":bool(updates(False))})
+            except Exception as e: return self.send_json(502,{"ok":False,"error":str(e)})
         if self.path=="/queue":
             if not self.auth(): return self.send_json(403,{"error":"unauthorized"})
-            msgs=[{"update_id":u["update_id"],"text":(u.get("message") or {}).get("text",""),"date":(u.get("message") or {}).get("date")} for u in updates(True)]
-            return self.send_json(200,{"ok":True,"messages":msgs})
+            try:
+                msgs=[{"update_id":u["update_id"],"text":(u.get("message") or {}).get("text",""),"date":(u.get("message") or {}).get("date")} for u in updates(True)]
+                return self.send_json(200,{"ok":True,"messages":msgs})
+            except Exception as e: return self.send_json(502,{"ok":False,"error":str(e)})
         return self.send_json(404,{"error":"not found"})
     def do_POST(self):
         if self.path not in ("/notify","/send-file") or not self.auth(): return self.send_json(403,{"error":"unauthorized"})
-        data=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
-        if self.path=="/notify":
-            code,body=tg("sendMessage",{"chat_id":os.environ["TELEGRAM_CHAT_ID"],"text":data["text"]})
-        else:
-            fn=os.path.basename(data["filename"]).replace('"',"").replace("\r","").replace("\n","")
-            boundary="----"+uuid.uuid4().hex; raw=base64.b64decode(data["content_b64"])
-            body=(f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{os.environ['TELEGRAM_CHAT_ID']}\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{data.get('caption','')}\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"document\"; filename=\"{fn}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode()+raw+f"\r\n--{boundary}--\r\n".encode()
-            code,body=tg("sendDocument",raw=body,ctype=f"multipart/form-data; boundary={boundary}")
+        try:
+            data=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
+            if self.path=="/notify":
+                code,body=tg("sendMessage",{"chat_id":os.environ["TELEGRAM_CHAT_ID"],"text":data["text"]})
+            else:
+                fn=os.path.basename(data["filename"]).replace('"',"").replace("\r","").replace("\n","")
+                caption=str(data.get("caption","")).replace("\r"," ").replace("\n"," ")
+                boundary="----"+uuid.uuid4().hex; raw=base64.b64decode(data["content_b64"])
+                body=(f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{os.environ['TELEGRAM_CHAT_ID']}\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{caption}\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"document\"; filename=\"{fn}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode()+raw+f"\r\n--{boundary}--\r\n".encode()
+                code,body=tg("sendDocument",raw=body,ctype=f"multipart/form-data; boundary={boundary}")
+        except Exception as e:
+            return self.send_json(502,{"ok":False,"error":str(e)})
         self.send_response(code); self.send_header("Content-Type","application/json"); self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body)
     def log_message(self,*a): pass
 if __name__=="__main__":
-    port=int(os.environ.get("APP_PORT") or os.environ.get("PORT") or 8080)
+    port = int(os.environ.get("APP_PORT") or os.environ.get("SERVER_PORT") or os.environ.get("PORT") or 8080)
     ThreadingHTTPServer(("0.0.0.0",port),H).serve_forever()

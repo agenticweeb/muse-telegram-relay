@@ -1,1 +1,11 @@
-muse-telegram-bridge-mitnc: agent-first 2-way Telegram. Read AGENTS.md, pick Mode A/B/C, secure secrets, prove message_id.
+# Muse Telegram Bridge (MITNC-1.0, source-available, not OSI Open Source)
+> Real-time two-way Telegram for Meta Muse: relay + zero-secret hook wake (~20-30s), Gadget SDK optional mode, Cloudflare Worker fallback. Fixes the native Telegram colon-token HTTP 404 connector bug.
+- AGENTS.md: agent execution playbook (auto-detect mode, secure-entry secrets, mandatory live proof table)
+- README.md: beginner + operator guide, setup, test commands, troubleshooting
+- app.py: stdlib-only Python relay (/health /notify /send-file /queue /ping/<slug>)
+- hook-wake.sh: zero-secret 20s wake poller for ~/hooks/
+- cloudflare-worker-alt.js: Worker alternative, same endpoints
+- SKILL.md: skill entry point
+- ANTI_SLOP_NICHE_HUNTER_PROMPT.md: bonus banned-list hunter/auditor research prompt
+- POST_DRAFTS.md: launch post drafts
+- LICENSE: MITNC-1.0 verbatim
