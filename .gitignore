@@ -2,3 +2,4 @@
 offset.txt
 *.log
 __pycache__/
+*.png
